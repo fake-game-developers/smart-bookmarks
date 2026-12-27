@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Smart Bookmarks</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="fonts/standard.css">
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Smart Bookmarks</h1>
+      <form id="save" novalidate>
+        <label for="url">Save a link</label>
+        <div class="field">
+          <input id="url" name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="none"
+            spellcheck="false" placeholder="Paste a link" aria-describedby="message" autofocus>
+          <button>Save</button>
+        </div>
+        <p id="message" role="status"></p>
+      </form>
+    </header>
+    <main>
+      <ul id="links" aria-label="Saved links"></ul>
+      <p id="empty" hidden>Nothing saved yet. Paste a link to a GitHub repo, a YouTube video or any page, and its description is written for you.</p>
+    </main>
+  </body>
+</html>
