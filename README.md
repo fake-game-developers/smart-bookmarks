@@ -1,10 +1,75 @@
 # Smart Bookmarks
 
-A simple web app for saving links. When a link is saved, an AI retrieves its metadata, so you can see what it is without opening it. AI agents such as Claude can then suggest saved repos on their own, whenever one could help with the current work.
+Save links to GitHub repos, YouTube videos and any other page. An AI writes a short description of each one, so you can see what it is without opening it. AI agents such as Claude Code search your links on their own, and suggest a saved repo when it could help with what you're building.
 
-## Status
+## Run it
 
-Not built yet. The requirements and tasks are in the Smart Bookmarks (SB) project in Kaneo:
+You need Docker and an API key for [Claude](https://platform.claude.com/settings/keys).
 
-- **SB-1:** the web app, its database and the AI-generated metadata
-- **SB-2:** automatic suggestions from AI agents
+```sh
+cp .env.example .env   # then add your ANTHROPIC_API_KEY
+docker compose up -d --build
+```
+
+Open http://localhost:8420, paste a link and save it.
+
+To update, run `git pull` and then `docker compose up -d --build` again. Links live in the `smart-bookmarks_data` Docker volume, so restarts and updates keep them, and the database is upgraded on start. `docker compose down -v` deletes them.
+
+## Settings
+
+Settings go in `.env`, and [.env.example](.env.example) explains each one. Run `docker compose up -d` after a change.
+
+- **AI provider:** Claude by default. For ChatGPT, set `AI_PROVIDER=chatgpt` and `OPENAI_API_KEY`.
+- **Model:** the providers' strongest general models by default. Set `CLAUDE_MODEL` or `OPENAI_MODEL` to use a cheaper one.
+- **GitHub token:** only needed for private repos, or to save many repos at once.
+- **Address and port:** `BIND_ADDRESS` and `HOST_PORT`.
+
+**There is no sign-in.** Anyone who can reach the app can read and add links, so keep it on your own computer or a private network you trust.
+
+Without an AI key the app still works, but links have no descriptions, and agents can't find them. They get their descriptions once you add a key and restart.
+
+## Connect your AI agents
+
+The app is also an MCP server, at http://localhost:8420/mcp. Connect each agent once, for all your projects.
+
+**Claude Code**
+
+```sh
+claude mcp add --scope user --transport http smart-bookmarks http://localhost:8420/mcp
+```
+
+**OpenCode**, in `~/.config/opencode/opencode.json`
+
+```json
+{
+  "mcp": {
+    "smart-bookmarks": { "type": "remote", "url": "http://localhost:8420/mcp", "enabled": true }
+  }
+}
+```
+
+**Any other agent:** add an MCP server of the type "HTTP" or "streamable HTTP" with the same address.
+
+The server tells each agent when to search and how to suggest a link, so there is nothing else to set up. If an agent doesn't search on its own, paste [agent-instructions.md](agent-instructions.md) into its global instructions file, such as `CLAUDE.md` or `AGENTS.md`.
+
+### Agents tried
+
+Each agent got ordinary requests that never mentioned bookmarks: start a new project, add a feature, continue an existing project in a new conversation, and one request that no saved link fits.
+
+| Agent | Suggests a fitting repo | Stays quiet otherwise | Extra setup |
+| --- | --- | --- | --- |
+| Claude Code 2.1.358 | Yes | Yes | None |
+| OpenCode 2.1.4 (Big Pickle) | Yes | Yes | None |
+
+## Development
+
+You need Node.js 26 or newer. It runs the TypeScript files directly, so there is no build step.
+
+```sh
+npm install
+npm run dev         # http://localhost:3000, with its data in ./data
+npm test
+npm run typecheck
+```
+
+To use a key here, run `node --env-file=.env --watch src/server.ts` instead of `npm run dev`.
