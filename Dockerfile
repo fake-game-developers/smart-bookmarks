@@ -3,7 +3,7 @@ FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY agent-instructions.md ./
+COPY LICENSE agent-instructions.md ./
 COPY public public
 COPY src src
 RUN mkdir /data

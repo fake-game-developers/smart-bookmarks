@@ -131,3 +131,7 @@ docker compose up -d
 ```
 
 Every push to `master` runs the tests, then publishes a release and its Docker image. The [Conventional Commits](https://www.conventionalcommits.org) since the last release decide its version: `fix` raises the last number, `feat` the middle one, and a breaking change the first.
+
+## License
+
+[MIT with Attribution](LICENSE). If you share the app or something based on it, credit Arman Ossi Loko and Fake Game Developers.
