@@ -36,6 +36,10 @@ docker compose up -d
 
 Links live in the `smart-bookmarks_data` Docker volume, so restarts and updates keep them, and the database is upgraded on start. `docker compose down -v` deletes them.
 
+## Categories
+
+Every link can have one category, such as "Development". Type it when you save a link, or click it on a saved link to change it. A category exists as long as a link uses it, and the bar above the links shows one category at a time.
+
 ## Settings
 
 Settings go in `.env`, and [.env.example](.env.example) explains each one. Run `docker compose up -d` after a change.
@@ -48,6 +52,8 @@ Settings go in `.env`, and [.env.example](.env.example) explains each one. Run `
 **There is no sign-in.** Anyone who can reach the app can read and add links, so keep it on your own computer or a private network you trust.
 
 Without an AI the app still works, but links have no descriptions, and agents can't find them. They get their descriptions once you set one up and restart.
+
+To fill the library with a script, send each link to `POST /api/links` as JSON, such as `{"url": "https://github.com/owner/repo", "category": "Development"}`. You can add a `title` and `description` you already have. Agents can then find the link right away, and the AI replaces them later.
 
 ## Use a local agent
 

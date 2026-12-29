@@ -6,7 +6,8 @@ import { searchByWords, searchLinks } from '../src/search.ts';
 import { fakeAi } from './helpers.ts';
 
 const link = (id: number, title: string, description: string): Link => ({
-  id, title, description, url: `https://github.com/${title}`, kind: 'github', status: 'ready', error: null, createdAt: '',
+  id, title, description, url: `https://github.com/${title}`, kind: 'github', status: 'ready', error: null,
+  category: null, createdAt: '',
 });
 const links = [
   link(1, 'a/tasks', 'A drag-and-drop task board for React, like Trello, with swimlanes.'),

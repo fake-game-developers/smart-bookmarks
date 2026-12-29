@@ -9,8 +9,10 @@ export interface Link {
   url: string;
   kind: LinkKind;
   status: LinkStatus;
+  /** Until the status is ready, the title and description are the ones given when it was saved, if any. */
   title: string | null;
   description: string | null;
+  category: string | null;
   /** Why the metadata is missing, when status is failed. */
   error: string | null;
   createdAt: string;
@@ -32,9 +34,13 @@ const migrations = [
      error TEXT,
      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
    ) STRICT`,
+  'ALTER TABLE links ADD COLUMN category TEXT COLLATE NOCASE',
 ];
 
-const columns = 'id, url, kind, status, title, description, error, created_at AS createdAt';
+const columns = 'id, url, kind, status, title, description, category, error, created_at AS createdAt';
+
+/** What is already known about a link when it is saved. */
+export type LinkDetails = Partial<Pick<Link, 'title' | 'description' | 'category'>>;
 
 export type Store = ReturnType<typeof openStore>;
 
@@ -51,19 +57,34 @@ export function openStore(path: string) {
   const rows = (sql: string, ...values: (string | number)[]) =>
     db.prepare(sql).all(...values) as unknown as Link[];
 
+  /** Keeps "development" and "Development" one category, spelled the way it was first written. */
+  const spelling = (category: string | null) =>
+    rows(`SELECT ${columns} FROM links WHERE category = ? ORDER BY id LIMIT 1`, category ?? '')[0]?.category ?? category;
+
   return {
     list: () => rows(`SELECT ${columns} FROM links ORDER BY id DESC`),
-    listReady: () => rows(`SELECT ${columns} FROM links WHERE status = 'ready' ORDER BY id`),
+    /** The links that say enough about themselves to be found. */
+    listSearchable: () => rows(`SELECT ${columns} FROM links WHERE title IS NOT NULL ORDER BY id`),
     listUndescribed: () => rows(`SELECT ${columns} FROM links WHERE status <> 'ready' ORDER BY id`),
     get: (id: number) => rows(`SELECT ${columns} FROM links WHERE id = ?`, id)[0],
 
     /** Saves a link, or returns the existing one untouched when it is already saved. */
-    add({ url, key, kind }: LinkAddress): { link: Link; created: boolean } {
+    add(
+      { url, key, kind }: LinkAddress,
+      { title = null, description = null, category = null }: LinkDetails = {},
+    ): { link: Link; created: boolean } {
       const { changes } = db
-        .prepare('INSERT INTO links (url, key, kind) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING')
-        .run(url, key, kind);
+        .prepare(
+          `INSERT INTO links (url, key, kind, title, description, category) VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (key) DO NOTHING`,
+        )
+        .run(url, key, kind, title, description, spelling(category));
       const link = rows(`SELECT ${columns} FROM links WHERE key = ?`, key)[0]!;
       return { link, created: changes > 0 };
+    },
+
+    setCategory(id: number, category: string | null) {
+      db.prepare('UPDATE links SET category = ? WHERE id = ?').run(spelling(category), id);
     },
 
     setPending(id: number) {

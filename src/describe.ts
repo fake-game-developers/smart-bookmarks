@@ -47,8 +47,8 @@ export function createDescriber(
   async function run(id: number) {
     const link = store.get(id);
     if (!link) return;
+    if (!ai) return store.setFailed(id, 'No AI is set up yet.');
     try {
-      if (!ai) throw new AiError('No AI is set up yet.');
       const { title, description } = await describe(ai, link, await readSource(link));
       store.setReady(id, title, description);
     } catch (error) {

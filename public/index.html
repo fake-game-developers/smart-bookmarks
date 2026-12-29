@@ -20,10 +20,16 @@
             spellcheck="false" placeholder="Paste a link" aria-describedby="message" autofocus>
           <button>Save</button>
         </div>
+        <div class="into">
+          <label for="category">Category</label>
+          <input id="category" name="category" list="categories" maxlength="50" autocomplete="off" placeholder="None">
+        </div>
         <p id="message" role="status"></p>
       </form>
+      <datalist id="categories"></datalist>
     </header>
     <main>
+      <nav id="filter" aria-label="Categories" hidden></nav>
       <ul id="links" aria-label="Saved links"></ul>
       <p id="empty" hidden>Nothing saved yet. Paste a link to a GitHub repo, a YouTube video or any page, and its description is written for you.</p>
     </main>
