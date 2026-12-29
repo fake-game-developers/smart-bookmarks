@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import OpenAI from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
 import type { z } from 'zod';
+import { agents, localAgent } from './agents.ts';
 
 export interface AiRequest<Schema extends z.ZodType> {
   schema: Schema;
@@ -20,7 +21,7 @@ export interface Ai {
 /** An AI failure whose message can be shown to the user. */
 export class AiError extends Error {}
 
-/** Returns null when the chosen provider has no API key. */
+/** Returns null when the chosen provider needs an API key and has none. */
 export function createAi(env: NodeJS.ProcessEnv): Ai | null {
   const provider = env.AI_PROVIDER || 'claude';
   if (provider === 'claude') {
@@ -29,7 +30,16 @@ export function createAi(env: NodeJS.ProcessEnv): Ai | null {
   if (provider === 'chatgpt') {
     return env.OPENAI_API_KEY ? chatgpt(env.OPENAI_API_KEY, env.OPENAI_MODEL) : null;
   }
-  throw new Error(`AI_PROVIDER must be "claude" or "chatgpt", not "${provider}".`);
+  if (provider === 'claude-code') return localAgent(agents['claude-code'](env.CLAUDE_MODEL), env);
+  if (provider === 'codex') return localAgent(agents.codex(env.OPENAI_MODEL), env);
+  if (provider === 'opencode') return localAgent(agents.opencode(env.OPENCODE_MODEL), env);
+  if (provider === 'custom') {
+    if (!env.AI_COMMAND) throw new Error('AI_PROVIDER=custom needs the command to run in AI_COMMAND.');
+    return localAgent({ name: 'Your AI command', command: env.AI_COMMAND }, env);
+  }
+  throw new Error(
+    `AI_PROVIDER must be claude, chatgpt, claude-code, codex, opencode or custom, not "${provider}".`,
+  );
 }
 
 function claude(apiKey: string, model?: string): Ai {

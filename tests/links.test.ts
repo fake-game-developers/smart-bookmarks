@@ -57,7 +57,7 @@ test('other websites cannot save links', async (t) => {
 });
 
 const failures = {
-  'no AI key': { ai: null, message: /No AI key/ },
+  'no AI': { ai: null, message: /No AI is set up/ },
   'the AI fails': {
     ai: fakeAi(() => {
       throw new AiError("Claude couldn't be reached.");

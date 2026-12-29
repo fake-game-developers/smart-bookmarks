@@ -27,7 +27,7 @@ test('needs a key for the chosen provider, and only that one', () => {
   assert.equal(createAi({ ANTHROPIC_API_KEY: 'a' })?.name, 'Claude');
   assert.equal(createAi({ AI_PROVIDER: 'chatgpt', ANTHROPIC_API_KEY: 'a' }), null);
   assert.equal(createAi({ AI_PROVIDER: 'chatgpt', OPENAI_API_KEY: 'a' })?.name, 'ChatGPT');
-  assert.throws(() => createAi({ AI_PROVIDER: 'other' }), /claude.*chatgpt/);
+  assert.throws(() => createAi({ AI_PROVIDER: 'other' }), /claude, chatgpt, claude-code/);
 });
 
 test('Claude returns an answer in the asked shape', async (t) => {
