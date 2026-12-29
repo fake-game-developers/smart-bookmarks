@@ -18,14 +18,15 @@ concurrency:
 
 jobs:
   # On every system, because local agents run outside Docker and are started differently on each.
+  # macOS has its own job below.
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -34,6 +35,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+
+  # Releases don't wait for this one: GitHub sometimes has no macOS machine free, and then cancels it.
+  test-macos:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps: *test-steps
 
   # Starts the image the way people run it, and checks that links survive an update.
   try-image:
