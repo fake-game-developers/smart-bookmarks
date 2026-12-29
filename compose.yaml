@@ -2,7 +2,7 @@ name: smart-bookmarks
 
 services:
   app:
-    build: .
+    image: ghcr.io/fake-game-developers/smart-bookmarks:${SMART_BOOKMARKS_VERSION:-latest}
     init: true
     restart: unless-stopped
     ports:

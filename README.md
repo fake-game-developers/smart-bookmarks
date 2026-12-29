@@ -6,14 +6,35 @@ Save links to GitHub repos, YouTube videos and any other page. An AI writes a sh
 
 You need Docker and an API key for [Claude](https://platform.claude.com/settings/keys). You can also [use an agent on your computer](#use-a-local-agent) instead of a key.
 
+1. In a new folder, download two files. In Windows PowerShell, write `curl.exe` instead of `curl`.
+
+   ```sh
+   curl -o compose.yaml https://raw.githubusercontent.com/fake-game-developers/smart-bookmarks/master/compose.yaml
+   curl -o .env https://raw.githubusercontent.com/fake-game-developers/smart-bookmarks/master/.env.example
+   ```
+
+2. Open `.env` and add your key after `ANTHROPIC_API_KEY=`.
+3. Start the app:
+
+   ```sh
+   docker compose up -d
+   ```
+
+4. Open http://localhost:8420, paste a link and save it.
+5. [Connect your AI agents](#connect-your-ai-agents), so they can suggest what you saved.
+
+The image runs on 64-bit Intel, AMD and ARM computers, including Apple silicon and Raspberry Pi.
+
+## Update
+
 ```sh
-cp .env.example .env   # then add your ANTHROPIC_API_KEY
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
-Open http://localhost:8420, paste a link and save it.
+[Releases](https://github.com/fake-game-developers/smart-bookmarks/releases) lists what changed. To stay on one version, set `SMART_BOOKMARKS_VERSION` in `.env`.
 
-To update, run `git pull` and then `docker compose up -d --build` again. Links live in the `smart-bookmarks_data` Docker volume, so restarts and updates keep them, and the database is upgraded on start. `docker compose down -v` deletes them.
+Links live in the `smart-bookmarks_data` Docker volume, so restarts and updates keep them, and the database is upgraded on start. `docker compose down -v` deletes them.
 
 ## Settings
 
@@ -39,9 +60,11 @@ An AI agent on your computer can write the descriptions and run the search, with
 | `opencode` | [OpenCode](https://opencode.ai) | `opencode auth login` |
 | `custom` | The command in `AI_COMMAND` | |
 
-The Docker image doesn't contain these agents, so run the app directly, with Node.js 26 or newer:
+The Docker image doesn't contain these agents, so run the app directly, with Git and Node.js 26 or newer. Its `.env` goes in the folder that this creates.
 
 ```sh
+git clone https://github.com/fake-game-developers/smart-bookmarks.git
+cd smart-bookmarks
 npm ci --omit=dev
 npm start           # http://localhost:8420, with its data in ./data
 ```
@@ -99,3 +122,12 @@ npm run typecheck
 ```
 
 It reads `.env` too. Set `PORT` to use another port than Docker.
+
+To try the Docker image with your changes, build it, set `SMART_BOOKMARKS_VERSION=dev` in `.env` and start it:
+
+```sh
+docker build -t ghcr.io/fake-game-developers/smart-bookmarks:dev .
+docker compose up -d
+```
+
+Every push to `master` runs the tests, then publishes a release and its Docker image. The [Conventional Commits](https://www.conventionalcommits.org) since the last release decide its version: `fix` raises the last number, `feat` the middle one, and a breaking change the first.
