@@ -4,7 +4,7 @@ Save links to GitHub repos, YouTube videos and any other page. An AI writes a sh
 
 ## Run it
 
-You need Docker and an API key for [Claude](https://platform.claude.com/settings/keys).
+You need Docker and an API key for [Claude](https://platform.claude.com/settings/keys). You can also [use an agent on your computer](#use-a-local-agent) instead of a key.
 
 ```sh
 cp .env.example .env   # then add your ANTHROPIC_API_KEY
@@ -19,14 +19,40 @@ To update, run `git pull` and then `docker compose up -d --build` again. Links l
 
 Settings go in `.env`, and [.env.example](.env.example) explains each one. Run `docker compose up -d` after a change.
 
-- **AI provider:** Claude by default. For ChatGPT, set `AI_PROVIDER=chatgpt` and `OPENAI_API_KEY`.
+- **AI provider:** Claude by default. For ChatGPT, set `AI_PROVIDER=chatgpt` and `OPENAI_API_KEY`. For an agent on your computer, see [below](#use-a-local-agent).
 - **Model:** the providers' strongest general models by default. Set `CLAUDE_MODEL` or `OPENAI_MODEL` to use a cheaper one.
 - **GitHub token:** only needed for private repos, or to save many repos at once.
 - **Address and port:** `BIND_ADDRESS` and `HOST_PORT`.
 
 **There is no sign-in.** Anyone who can reach the app can read and add links, so keep it on your own computer or a private network you trust.
 
-Without an AI key the app still works, but links have no descriptions, and agents can't find them. They get their descriptions once you add a key and restart.
+Without an AI the app still works, but links have no descriptions, and agents can't find them. They get their descriptions once you set one up and restart.
+
+## Use a local agent
+
+An AI agent on your computer can write the descriptions and run the search, with its own sign-in and no API key. Set one of these in `.env`:
+
+| `AI_PROVIDER` | Agent | Sign in first with |
+| --- | --- | --- |
+| `claude-code` | [Claude Code](https://code.claude.com/docs) | `claude auth login` |
+| `codex` | [Codex CLI](https://developers.openai.com/codex) | `codex login` |
+| `opencode` | [OpenCode](https://opencode.ai) | `opencode auth login` |
+| `custom` | The command in `AI_COMMAND` | |
+
+The Docker image doesn't contain these agents, so run the app directly, with Node.js 26 or newer:
+
+```sh
+npm ci --omit=dev
+npm start           # http://localhost:8420, with its data in ./data
+```
+
+This library is separate from the one in Docker, and both use port 8420, so run one of them at a time.
+
+**Check your plan's terms first.** Using an agent this way counts towards your subscription's limits, and it's up to you whether your plan allows it. Anthropic [recommends API keys for apps](https://code.claude.com/docs/en/legal-and-compliance), and OpenAI [recommends them for automation](https://developers.openai.com/codex/auth). Never let other people use the app through your subscription.
+
+**Agents run without tools.** Pages you save could contain hidden instructions, so the app starts Claude Code, Codex and OpenCode without the ability to run commands, change files or browse. They don't get the API keys or the GitHub token from `.env` either.
+
+**Custom commands.** The command gets the prompt on stdin and must print the answer, for example `AI_COMMAND=ollama run <model>`. The app can't switch off the tools of an agent it doesn't know, so do that in the command itself.
 
 ## Connect your AI agents
 
@@ -67,9 +93,9 @@ You need Node.js 26 or newer. It runs the TypeScript files directly, so there is
 
 ```sh
 npm install
-npm run dev         # http://localhost:3000, with its data in ./data
+npm run dev         # http://localhost:8420, with its data in ./data
 npm test
 npm run typecheck
 ```
 
-To use a key here, run `node --env-file=.env --watch src/server.ts` instead of `npm run dev`.
+It reads `.env` too. Set `PORT` to use another port than Docker.
