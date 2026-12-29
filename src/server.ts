@@ -8,7 +8,8 @@ import { createDescriber } from './describe.ts';
 import { readSource } from './sources.ts';
 
 const dataFolder = process.env.DATA_DIR || 'data';
-const port = Number(process.env.PORT || 3000);
+const hostname = process.env.BIND_ADDRESS || '127.0.0.1';
+const port = Number(process.env.PORT || process.env.HOST_PORT || 8420);
 
 mkdirSync(dataFolder, { recursive: true });
 const store = openStore(join(dataFolder, 'bookmarks.db'));
@@ -16,13 +17,13 @@ const ai = createAi(process.env);
 const describer = createDescriber(store, ai, (link) => readSource(link, process.env.GITHUB_TOKEN));
 
 if (ai) console.log(`Descriptions are written by ${ai.name}.`);
-else console.warn('No AI key is set, so links are saved without descriptions. See .env.example.');
+else console.warn('No AI is set up, so links are saved without descriptions. See .env.example.');
 
-// Picks up links that were interrupted by a restart, or saved before the key was set.
+// Picks up links that were interrupted by a restart, or saved before an AI was set up.
 for (const link of store.listUndescribed()) describer.add(link.id);
 
-const server = serve({ fetch: createApp({ store, ai, describer }).fetch, port }, () =>
-  console.log(`Smart Bookmarks is running on port ${port}.`),
+const server = serve({ fetch: createApp({ store, ai, describer }).fetch, hostname, port }, () =>
+  console.log(`Smart Bookmarks is running on ${hostname}:${port}.`),
 );
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
